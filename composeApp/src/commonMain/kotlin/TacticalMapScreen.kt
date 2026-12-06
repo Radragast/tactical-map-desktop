@@ -27,6 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Font
+import org.jetbrains.skia.Typeface
 
 private const val GRID = 10
 private const val CELL_M = 100f
@@ -94,25 +97,25 @@ fun TacticalMapScreen(mission: Mission, onBack: () -> Unit) {
         }
     }
     
-    val hudPaint = remember {
-        android.graphics.Paint().apply {
-            color = android.graphics.Color.argb(255, 46, 125, 50)
-            textSize = 32f
-            isAntiAlias = true
-            isFakeBoldText = true
-        }
+    val labelPaint = remember {
+    Paint().apply {
+        color = 0x963C3C32.toInt() // ARGB: 150, 60, 60, 50
+        isAntiAlias = true
     }
+}
+val labelFont = remember {
+    Font(Typeface.makeFromName("monospace", org.jetbrains.skia.FontStyle.NORMAL), 26f)
+}
 
-    val place: (Float, Float, Float, Float) -> Unit = { px, py, w, h ->
-        val (cell, ox, oy) = geom(w, h)
-        var gx = ((px - ox) / cell).coerceIn(0f, GRID.toFloat())
-        var gy = ((py - oy) / cell).coerceIn(0f, GRID.toFloat())
-        if (snap) {
-            gx = (gx * 10).roundToInt() / 10f
-            gy = (gy * 10).roundToInt() / 10f
-        }
-        marker = Offset(gx, gy)
+val hudPaint = remember {
+    Paint().apply {
+        color = 0xFF2E7D32.toInt() // ARGB: 255, 46, 125, 50
+        isAntiAlias = true
     }
+}
+val hudFont = remember {
+    Font(Typeface.makeFromName("monospace", org.jetbrains.skia.FontStyle.BOLD), 32f)
+}
 
     val azimuth = azimuthTo(gun, marker)
     val distance = (marker - gun).getDistance() * CELL_M
@@ -278,10 +281,10 @@ fun TacticalMapScreen(mission: Mission, onBack: () -> Unit) {
 
             val nc = drawContext.canvas.nativeCanvas
             for (i in 0 until GRID) {
-                nc.drawText(('A' + i).toString(), ox + i * cell + 6f, oy + 26f, labelPaint)
-                nc.drawText((i + 1).toString(), ox + 6f, oy + i * cell + 46f, labelPaint)
+                nc.drawString(('A' + i).toString(), ox + i * cell + 6f, oy + 26f, labelFont, labelPaint)
+                nc.drawString((i + 1).toString(), ox + 6f, oy + i * cell + 46f, labelFont, labelPaint)
+                nc.drawString("N ↑", ox + GRID * cell - 70f, oy + 30f, labelFont, labelPaint)
             }
-            nc.drawText("N ↑", ox + GRID * cell - 70f, oy + 30f, labelPaint)
 
             // Для уровня 2: рисуем сектор и кольцо как подсказку
             if (mission.level == 2 && observer.azimuthError > 0) {
@@ -346,7 +349,7 @@ fun TacticalMapScreen(mission: Mission, onBack: () -> Unit) {
                 )
                 
                 // HUD с азимутом
-                nc.drawText("АЗИМУТ: ${snappedAz.toInt()}°", obsPx.x + 20f, obsPx.y - 30f, hudPaint)
+                nc.drawString("АЗИМУТ: ${snappedAz.toInt()}°", obsPx.x + 20f, obsPx.y - 30f, hudFont, hudPaint)
             }
             
             // Циркуль: рисуем в реальном времени от наблюдателя
@@ -365,7 +368,7 @@ fun TacticalMapScreen(mission: Mission, onBack: () -> Unit) {
                 )
                 
                 // HUD с радиусом
-                nc.drawText("РАДИУС: ${snappedRadius.toInt()} м", obsPx.x + 20f, obsPx.y - 30f, hudPaint)
+                nc.drawString("РАДИУС: ${snappedRadius.toInt()} м", obsPx.x + 20f, obsPx.y - 30f, hudFont, hudPaint)
             }
 
             // Сохранённая линия
